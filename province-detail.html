@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title id="pageTitle">省份详情 — Super Travel</title>
+<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fdf8f3;
+  --bg-alt: #f5f0eb;
+  --accent: #e4a4bd;
+  --text: #262626;
+  --text-muted: rgba(38, 38, 38, 0.5);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+
+body {
+  font-family: 'League Spartan', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.4;
+  overflow-x: hidden;
+}
+
+/* === Nav (Pill Style) === */
+.nav-wrap {
+  position: fixed;
+  top: 24px; left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border-radius: 100px;
+  background: rgba(38, 38, 38, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 8px 40px rgba(0,0,0,0.12);
+  opacity: 0;
+  animation: navDropIn 0.8s 0.3s var(--ease) forwards;
+}
+@keyframes navDropIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(-30px); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+.nav-logo {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  font-size: 1.2rem;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 0.3s var(--ease);
+  flex-shrink: 0;
+  text-decoration: none;
+}
+.nav-logo:hover { transform: scale(1.1) rotate(15deg); }
+.nav-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nav-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding: 0 20px;
+  border-radius: 100px;
+  background: #fdf8f3;
+  color: #262626;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  overflow: hidden;
+  transition: color 0.3s var(--ease);
+}
+.nav-pill .pill-circle {
+  position: absolute;
+  bottom: -60%;
+  left: 50%;
+  width: 200%;
+  height: 0;
+  padding-bottom: 200%;
+  border-radius: 50%;
+  background: #262626;
+  transform: translateX(-50%) scale(0);
+  transform-origin: 50% 100%;
+  transition: transform 0.55s var(--ease);
+  z-index: 0;
+}
+.nav-pill:hover .pill-circle { transform: translateX(-50%) scale(1); }
+.nav-pill .pill-label {
+  position: relative;
+  z-index: 1;
+}
+.nav-pill:hover { color: #fdf8f3; }
+.nav-pill.active { color: #262626; background: #fdf8f3; }
+.nav-pill.active::after {
+  content: '';
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  z-index: 2;
+}
+
+/* Mobile */
+.nav-hamburger {
+  display: none;
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: none;
+  color: var(--text);
+  font-size: 1.2rem;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+  flex-shrink: 0;
+}
+@media (max-width: 768px) {
+  .nav-wrap { top: 12px; padding: 4px; gap: 6px; }
+  .nav-pills { display: none; }
+  .nav-hamburger { display: flex; }
+  .nav-pills.open {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 80px; left: 24px; right: 24px;
+    background: rgba(38,38,38,0.95);
+    border-radius: 20px;
+    padding: 8px;
+    gap: 4px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+  .nav-pills.open .nav-pill { width: 100%; justify-content: flex-start; padding-left: 24px; height: 44px; font-size: 14px; }
+  .nav-pills.open .nav-pill:hover .pill-circle { transform: translateX(-50%) scale(0); }
+  .nav-pills.open .nav-pill:hover { color: #262626; background: var(--accent); }
+}
+
+/* === Reveal === */
+.reveal {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: all 1s var(--ease);
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* === Hero === */
+.hero {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 4rem;
+  padding: 120px 3rem 4rem;
+}
+.hero-left {
+  padding-right: 2rem;
+}
+.hero-province {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 2rem;
+}
+.hero-title {
+  font-size: clamp(4rem, 10vw, 8rem);
+  font-weight: 900;
+  line-height: 0.8;
+  letter-spacing: -0.03em;
+  margin-bottom: 1.5rem;
+}
+.hero-title em {
+  font-style: italic;
+  color: var(--accent);
+  font-weight: 300;
+}
+.hero-sub {
+  font-size: 1.25rem;
+  color: rgba(38, 38, 38, 0.7);
+  line-height: 1.6;
+  margin-bottom: 2.5rem;
+  max-width: 440px;
+}
+.hero-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: 2px solid var(--accent);
+  padding-bottom: 8px;
+  transition: gap 0.4s var(--ease);
+}
+.hero-arrow:hover { gap: 1.25rem; }
+.hero-right {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+.hero-card {
+  width: 100%;
+  max-width: 520px;
+  border-radius: 24px;
+  overflow: hidden;
+  position: relative;
+}
+.hero-card img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3/4;
+  object-fit: cover;
+  display: block;
+  filter: grayscale(100%);
+  transition: filter 1s var(--ease), transform 0.8s var(--ease);
+}
+.hero-card:hover img {
+  filter: grayscale(0%);
+  transform: scale(1.08);
+}
+.hero-badge {
+  position: absolute;
+  width: 140px;
+  height: 140px;
+  background: var(--accent);
+  color: var(--text);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  bottom: -40px;
+  left: -50px;
+  animation: bounce-slow 4s ease-in-out infinite;
+  box-shadow: 0 8px 30px rgba(228, 164, 189, 0.3);
+}
+.hero-badge span {
+  font-size: 3rem;
+  font-weight: 300;
+  font-style: italic;
+  line-height: 1;
+}
+.hero-badge small {
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+@keyframes bounce-slow {
+  0%, 100% { transform: translateY(-5%); }
+  50%      { transform: translateY(5%); }
+}
+
+/* === Info Grid === */
+.info-section {
+  background: var(--bg-alt);
+  padding: 8rem 3rem;
+}
+.info-section h2 {
+  font-size: clamp(2.5rem, 6vw, 5rem);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  margin-bottom: 4rem;
+}
+.info-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  border-top: 1px solid rgba(38, 38, 38, 0.1);
+}
+.info-card {
+  padding: 2.5rem 2rem;
+  border-right: 1px solid rgba(38, 38, 38, 0.1);
+  border-bottom: 1px solid rgba(38, 38, 38, 0.1);
+  background: var(--bg);
+  transition: background 0.4s var(--ease);
+}
+.info-card:hover {
+  background: var(--accent);
+}
+.info-card .card-icon {
+  font-size: 2.5rem;
+  margin-bottom: 1.5rem;
+  color: var(--accent);
+  transition: color 0.4s var(--ease);
+}
+.info-card:hover .card-icon { color: var(--text); }
+.info-card h3 {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 0.75rem;
+}
+.info-card .card-value {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.info-card .card-unit {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+}
+
+/* === Gallery Accordion === */
+.gallery-section { padding: 8rem 3rem; }
+.gallery-section h2 {
+  font-size: clamp(2.5rem, 6vw, 5rem);
+  font-weight: 900; line-height: 0.9; letter-spacing: -0.02em; margin-bottom: 1rem;
+}
+.gallery-accordion {
+  display: flex;
+  height: 520px;
+  gap: 4px;
+  margin-top: 3rem;
+  position: relative;
+}
+.gallery-panel {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: flex 0.7s var(--ease);
+}
+.gallery-panel:hover { flex: 4.5; }
+.gallery-panel img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(100%);
+  transition: filter 0.8s var(--ease), transform 0.8s var(--ease);
+}
+.gallery-panel:hover img {
+  filter: grayscale(0%);
+  transform: scale(1.05);
+}
+.gallery-panel-label {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 1.5rem;
+  right: 1.5rem;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: all 0.5s 0.2s var(--ease);
+  text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+}
+.gallery-panel:hover .gallery-panel-label { opacity: 1; transform: translateY(0); }
+
+/* Nav arrows */
+.gallery-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  background: rgba(253, 248, 243, 0.9);
+  border: 1px solid rgba(38,38,38,0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 10;
+  font-size: 1.2rem;
+  color: var(--text);
+  transition: all 0.3s var(--ease);
+  backdrop-filter: blur(4px);
+}
+.gallery-nav:hover { background: var(--accent); color: #fff; }
+.gallery-nav.prev { left: 12px; }
+.gallery-nav.next { right: 12px; }
+
+.gallery-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.5rem 0.5rem 0;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.gallery-meta .cat {
+  font-size: 10px; font-weight: 900; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent);
+}
+.gallery-meta .title {
+  font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em;
+}
+
+@media (max-width: 1024px) {
+  .gallery-accordion { height: 380px; }
+}
+@media (max-width: 640px) {
+  .gallery-accordion { height: 280px; gap: 2px; }
+}
+
+/* === Description === */
+.desc-section {
+  padding: 8rem 3rem;
+  background: var(--bg);
+}
+.desc-inner {
+  max-width: 720px;
+  margin: 0 auto;
+}
+.desc-inner h2 {
+  font-size: clamp(2.5rem, 6vw, 5rem);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  margin-bottom: 2rem;
+}
+.desc-inner p {
+  font-size: 1.15rem;
+  line-height: 1.8;
+  color: rgba(38, 38, 38, 0.7);
+}
+
+/* === Footer === */
+.footer {
+  background: var(--bg-alt);
+  padding: 4rem 3rem 2rem;
+}
+.footer-grid {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: 3rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.footer-brand { font-size: 1rem; font-weight: 900; letter-spacing: 0.3em; text-transform: uppercase; }
+.footer-brand p { font-size: 14px; font-weight: 400; margin-top: 1rem; color: var(--text-muted); letter-spacing: 0; }
+.footer-cols {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2rem;
+}
+.footer-cols h4 {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 1.5rem;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--accent);
+}
+.footer-cols a {
+  display: block;
+  font-size: 14px;
+  color: var(--text);
+  text-decoration: none;
+  margin-bottom: 0.6rem;
+  transition: color 0.3s var(--ease);
+}
+.footer-cols a:hover { color: var(--accent); }
+.footer-bar {
+  max-width: 1200px;
+  margin: 3rem auto 0;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(38, 38, 38, 0.08);
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  color: rgba(38, 38, 38, 0.3);
+  letter-spacing: 0.1em;
+}
+
+/* === Responsive === */
+@media (max-width: 1024px) {
+  .hero { grid-template-columns: 1fr; gap: 3rem; text-align: center; padding: 100px 1.5rem 3rem; }
+  .hero-left { padding-right: 0; }
+  .hero-sub { max-width: 100%; margin-left: auto; margin-right: auto; }
+  .info-cards { grid-template-columns: repeat(2, 1fr); }
+  .gallery-grid { grid-template-columns: 1fr; }
+  .gallery-item:nth-child(even) { transform: none; }
+  .footer-grid { grid-template-columns: 1fr; }
+  .hero-badge { width: 100px; height: 100px; bottom: -20px; left: -20px; font-size: 0.7rem; }
+}
+@media (max-width: 640px) {
+  .nav { padding: 0 1rem; }
+  .nav-links { display: none; }
+  .info-cards { grid-template-columns: 1fr; }
+  .hero { padding-top: 100px; }
+  .footer-cols { grid-template-columns: 1fr; gap: 1.5rem; }
+  .section, .info-section, .gallery-section, .desc-section { padding: 4rem 1.25rem; }
+}
+
+/* === Reduced Motion === */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- Nav Pill -->
+<div class="nav-wrap">
+  <a href="china-map.html" class="nav-logo" title="返回地图">◆</a>
+  <div class="nav-pills" id="navPills">
+    <a href="china-map.html" class="nav-pill">
+      <span class="pill-circle"></span>
+      <span class="pill-label">探索地图</span>
+    </a>
+    <a href="#info" class="nav-pill">
+      <span class="pill-circle"></span>
+      <span class="pill-label">详情</span>
+    </a>
+    <a href="#gallery" class="nav-pill">
+      <span class="pill-circle"></span>
+      <span class="pill-label">图集</span>
+    </a>
+    <a href="#about" class="nav-pill">
+      <span class="pill-circle"></span>
+      <span class="pill-label">简介</span>
+    </a>
+  </div>
+  <button class="nav-hamburger" id="navHamburger" aria-label="菜单">☰</button>
+</div>
+
+<script>
+// Mobile menu toggle
+document.getElementById('navHamburger').addEventListener('click', () => {
+  document.getElementById('navPills').classList.toggle('open');
+});
+// Update active pill on scroll
+const sections = document.querySelectorAll('section[id]');
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(s => { if (window.scrollY >= s.offsetTop - 200) current = s.id; });
+  document.querySelectorAll('.nav-pill').forEach(p => {
+    p.classList.toggle('active', p.getAttribute('href') === '#' + current);
+  });
+});
+</script>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-left reveal">
+    <div class="hero-province" id="heroProvince">Destination</div>
+    <h1 class="hero-title" id="heroTitle">Discover<br><em>China</em></h1>
+    <p class="hero-sub" id="heroSub">A journey through the heart of Chinese culture and landscapes.</p>
+    <a href="#info" class="hero-arrow" id="heroArrow">Explore Details →</a>
+  </div>
+  <div class="hero-right reveal">
+    <div class="hero-card">
+      <img id="heroImg" src="" alt="Province" />
+      <div class="hero-badge" id="heroBadge">
+        <span>01</span>
+        <small>Featured</small>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Info Cards -->
+<section class="info-section" id="info">
+  <h2 class="reveal">Key Facts</h2>
+  <div class="info-cards reveal">
+    <div class="info-card">
+      <div class="card-icon">🏛️</div>
+      <h3>Capital</h3>
+      <div class="card-value" id="dCapital">—</div>
+      <div class="card-unit">Capital City</div>
+    </div>
+    <div class="info-card">
+      <div class="card-icon">👥</div>
+      <h3>Population</h3>
+      <div class="card-value" id="dPop">—</div>
+      <div class="card-unit">万人 · 10K People</div>
+    </div>
+    <div class="info-card">
+      <div class="card-icon">📐</div>
+      <h3>Area</h3>
+      <div class="card-value" id="dArea">—</div>
+      <div class="card-unit">万km² · 10K km²</div>
+    </div>
+    <div class="info-card">
+      <div class="card-icon">📍</div>
+      <h3>Region</h3>
+      <div class="card-value" id="dRegion">—</div>
+      <div class="card-unit">中国行政区划</div>
+    </div>
+  </div>
+</section>
+
+<!-- Gallery Accordion -->
+<section class="gallery-section" id="gallery">
+  <h2 class="reveal">Visual Journey</h2>
+  <div class="gallery-accordion reveal" id="galleryAccordion">
+    <button class="gallery-nav prev" id="galleryPrev" title="上一张">◂</button>
+    <button class="gallery-nav next" id="galleryNext" title="下一张">▸</button>
+    <!-- Panels populated by JS -->
+  </div>
+  <div class="gallery-meta reveal">
+    <div class="cat" id="galleryCat">Landmark</div>
+    <div class="title" id="galleryTitle">Iconic Destination</div>
+  </div>
+</section>
+
+<!-- Description -->
+<section class="desc-section" id="about">
+  <div class="desc-inner reveal">
+    <h2>The Story</h2>
+    <p id="dDesc">Loading...</p>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="footer-grid reveal">
+    <div class="footer-brand">
+      SUPER TRAVEL
+      <p>Discover the beauty and diversity of China's provinces through curated visual journeys and expert travel insights.</p>
+    </div>
+    <div class="footer-cols">
+      <div>
+        <h4>Navigate</h4>
+        <a href="#info">Key Facts</a>
+        <a href="#gallery">Gallery</a>
+        <a href="#about">Story</a>
+        <a href="china-map.html">Map</a>
+      </div>
+      <div>
+        <h4>Follow</h4>
+        <a href="#">Instagram</a>
+        <a href="#">Pinterest</a>
+        <a href="#">Twitter</a>
+      </div>
+      <div>
+        <h4>Regions</h4>
+        <a href="#">East China</a>
+        <a href="#">South China</a>
+        <a href="#">West China</a>
+        <a href="#">North China</a>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bar">
+    <span>© 2026 Super Travel. All rights reserved.</span>
+    <span>Privacy · Terms · Cookies</span>
+  </div>
+</footer>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const provinceId = params.get('province') || 'beijing';
+
+// Province data
+const provinceData = {
+  'beijing':        { name:'北京', fullName:'北京市', capital:'北京', pop:2184, area:1.68, region:'华北', pinyin:'Beijing', desc:'北京是中华人民共和国的首都，拥有3000多年建城史和800多年建都史。故宫、天坛、长城等世界文化遗产闻名遐迩。作为全国政治中心、文化中心、国际交往中心和科技创新中心，北京融合了古老文明与现代活力，是全球最具影响力的城市之一。', title:'The Imperial Capital', sub:'Ancient walls whisper tales of emperors past, while gleaming towers reach for tomorrow.', tags:'Imperial · Modern · Cultural' },
+  'shanghai':       { name:'上海', fullName:'上海市', capital:'上海', pop:2488, area:0.63, region:'华东', pinyin:'Shanghai', desc:'上海是中国最大的经济中心城市，被誉为"东方明珠"。外滩的万国建筑群与浦东陆家嘴的摩天大楼隔江相望，展现了这座城市百年来的沧桑巨变与现代化进程。作为全球金融中心和国际贸易枢纽，上海的活力与魅力令世界瞩目。', title:'The Oriental Pearl', sub:"Where century-old lanes meet tomorrow's skyline, a city of endless reinvention.", tags:'Cosmopolitan · Dynamic · Glamorous' },
+  'guangdong':      { name:'广东', fullName:'广东省', capital:'广州', pop:12684, area:17.97, region:'华南', pinyin:'Guangdong', desc:'广东是中国第一经济大省，也是改革开放的前沿阵地。珠三角城市群是全球重要的制造业基地，广州、深圳等城市在科技创新领域处于全国领先地位。岭南文化独特深厚，早茶、粤剧、舞狮等传统与现代化和谐共生。', title:'The Southern Gateway', sub:'A province that turned reform into an art form, where tradition meets relentless innovation.', tags:'Innovative · Dynamic · Culinary' },
+  'sichuan':        { name:'四川', fullName:'四川省', capital:'成都', pop:8374, area:48.6, region:'西南', pinyin:'Sichuan', desc:'四川素有"天府之国"的美誉，是大熊猫的故乡。九寨沟、峨眉山等自然景观壮丽，川菜以麻辣鲜香闻名天下。成都的悠闲生活节奏令人向往，茶馆文化、火锅文化深植于城市基因之中，巴蜀文明源远流长。', title:'Land of Abundance', sub:'Giant pandas roam misty mountains while hotpot steam rises through ancient teahouses.', tags:'Natural · Spicy · Laid-back' },
+  'xizang':         { name:'西藏', fullName:'西藏自治区', capital:'拉萨', pop:364, area:122.84, region:'西南', pinyin:'Xizang', desc:'西藏位于青藏高原西南部，平均海拔4000米以上，被称为"世界屋脊"。布达拉宫是藏传佛教的圣殿，珠穆朗玛峰是世界最高峰。这里有湛蓝的天空、纯净的湖泊和虔诚的信仰，独特的藏族文化和壮丽的自然景观令人神往。', title:'The Roof of the World', sub:'Where prayer flags dance in thin air and mountains touch the heavens.', tags:'Sacred · Majestic · Timeless' },
+  'xinjiang':       { name:'新疆', fullName:'新疆维吾尔自治区', capital:'乌鲁木齐', pop:2585, area:166.49, region:'西北', pinyin:'Xinjiang', desc:'新疆是中国面积最大的省级行政区，天山山脉横贯中部。这里有着壮美的自然风光、丰富的矿产资源和多元的民族文化。从喀纳斯的秋色到喀什的老城，从伊犁的草原到吐鲁番的葡萄沟，新疆是丝绸之路上的璀璨明珠。', title:'Where Silk Roads Meet', sub:'Vast deserts give way to alpine lakes, where ancient trade routes still whisper.', tags:'Vast · Diverse · Ancient' },
+  'yunnan':         { name:'云南', fullName:'云南省', capital:'昆明', pop:4673, area:39.41, region:'西南', pinyin:'Yunnan', desc:'云南被誉为"彩云之南"，拥有丰富的自然景观和多彩的民族文化。丽江古城、大理洱海、香格里拉、西双版纳等旅游胜地吸引了无数游客。这里四季如春，25个少数民族和谐共处，是中国生物多样性和文化多样性最丰富的省份。', title:'South of the Clouds', sub:'Ancient towns float on mirror lakes while snow peaks guard secret valleys.', tags:'Ethereal · Diverse · Eternal Spring' },
+  'heilongjiang':   { name:'黑龙江', fullName:'黑龙江省', capital:'哈尔滨', pop:3185, area:47.3, region:'东北', pinyin:'Heilongjiang', desc:'黑龙江是中国最北端的省份，哈尔滨冰雪大世界闻名世界。这里拥有广袤的黑土地，是中国重要的商品粮基地。冬季银装素裹的雪乡、夏季凉爽宜人的大兴安岭，中俄边境贸易繁荣，欧陆风情与东北豪爽在此交汇。', title:'The Frozen Frontier', sub:'Ice castles rise from winter rivers in China\'s northernmost wonderland.', tags:'Frozen · Vast · Frontier' },
+  'zhejiang':       { name:'浙江', fullName:'浙江省', capital:'杭州', pop:6540, area:10.55, region:'华东', pinyin:'Zhejiang', desc:'浙江素有"鱼米之乡、丝茶之府"的美誉，杭州西湖的美丽风光千古传颂。这里也是数字经济的先行区，阿里巴巴等互联网企业在此诞生成长。从水乡乌镇到佛教圣地普陀山，从龙井茶香到丝绸柔滑，浙江是诗意江南的典范。', title:'Poetry in Motion', sub:'Mist-covered lakes inspire centuries of verse in the heart of digital China.', tags:'Poetic · Digital · Serene' },
+  'jiangsu':        { name:'江苏', fullName:'江苏省', capital:'南京', pop:8515, area:10.72, region:'华东', pinyin:'Jiangsu', desc:'江苏地处长江三角洲，经济发达，文化底蕴深厚。苏州园林精致典雅，以拙政园、留园为代表的古典园林被列为世界文化遗产。南京六朝古都气韵悠长，秦淮河畔灯影桨声，是中国最富裕和文化最繁荣的省份之一。', title:'Gardens of Eden', sub:'Classical gardens frame perfection while ancient capitals guard millennia of stories.', tags:'Refined · Historic · Prosperous' },
+  'shandong':       { name:'山东', fullName:'山东省', capital:'济南', pop:10170, area:15.79, region:'华东', pinyin:'Shandong', desc:'山东是孔孟之乡、礼仪之邦，泰山为五岳之首，历代帝王封禅之地。这里也是中国重要的工业基地和农业大省，青岛啤酒、烟台苹果闻名全国。齐鲁大地既有深厚的历史文化底蕴，又有蓬勃的现代经济发展活力。', title:'The Sacred Peak', sub:'Where Confucius shaped a civilization and Mount Tai touches the divine.', tags:'Sacred · Robust · Coastal' },
+  'henan':          { name:'河南', fullName:'河南省', capital:'郑州', pop:9872, area:16.7, region:'华中', pinyin:'Henan', desc:'河南是中华文明的重要发祥地，洛阳、开封、安阳等古都承载着厚重的历史。嵩山少林寺是禅宗祖庭，少林功夫扬名世界。这里是中国人口最多的省份之一，也是重要的交通枢纽和粮食生产基地，黄河文明在此孕育了灿烂的华夏文化。', title:'Cradle of Civilization', sub:'Ancient capitals line the Yellow River where China\'s first dynasties rose.', tags:'Ancient · Martial · Foundational' },
+  'hubei':          { name:'湖北', fullName:'湖北省', capital:'武汉', pop:5844, area:18.59, region:'华中', pinyin:'Hubei', desc:'湖北位于中国中部，武汉九省通衢，是重要的交通枢纽。黄鹤楼矗立长江之畔，历代文人墨客吟咏不绝。武当山道教圣地云雾缭绕，神农架的原始森林充满神秘。楚文化在此发源，编钟古乐回荡千年。', title:'Heart of the Middle Kingdom', sub:'The Yangtze flows past towers of legend through a land that birthed Chu civilization.', tags:'Central · Historic · Mystical' },
+  'hunan':          { name:'湖南', fullName:'湖南省', capital:'长沙', pop:6604, area:21.18, region:'华中', pinyin:'Hunan', desc:'湖南是伟人故里，张家界的奇峰异石如阿凡达世界般梦幻。湘菜以香辣著称，剁椒鱼头、臭豆腐等美食令人垂涎。岳麓书院千年学府书香不绝，橘子洲头湘江北去，洞庭湖烟波浩渺，楚湘文化源远流长。', title:'Land of Avatar Peaks', sub:'Floating mountains pierce mist while fiery cuisine ignites the senses.', tags:'Dramatic · Spicy · Revolutionary' },
+  'shaanxi':        { name:'陕西', fullName:'陕西省', capital:'西安', pop:3956, area:20.56, region:'西北', pinyin:'Shaanxi', desc:'陕西是中华文明的重要摇篮，西安十三朝古都，兵马俑被誉为世界第八大奇迹。古城墙上骑行感受千年历史，回民街品尝羊肉泡馍和肉夹馍。秦岭横贯全省，黄土高原孕育了独特的文化，这里是丝绸之路的起点。', title:'The Eternal Capital', sub:'Terracotta warriors stand guard over a city that was the world\'s greatest for centuries.', tags:'Imperial · Ancient · Monumental' },
+  'fujian':         { name:'福建', fullName:'福建省', capital:'福州', pop:4188, area:12.4, region:'华东', pinyin:'Fujian', desc:'福建依山傍海，武夷山是世界文化与自然双重遗产，九曲溪竹筏漂流如入仙境。土楼建筑独具特色，是客家人智慧的结晶。鼓浪屿钢琴之岛琴声悠扬，闽南文化远播海外，这里是海上丝绸之路的重要起点。', title:'Where Mountains Meet the Sea', sub:'Round earthen fortresses guard clan histories on a coast of tea and trade winds.', tags:'Coastal · Unique · Diaspora' },
+  'tianjin':        { name:'天津', fullName:'天津市', capital:'天津', pop:1373, area:1.19, region:'华北', pinyin:'Tianjin', desc:'天津是中国北方最大的港口城市，素有"津门"之称。五大道汇聚了2000多栋风格各异的小洋楼，被誉为"万国建筑博览会"。天津之眼摩天轮横跨海河，古文化街的泥人张、杨柳青年画传承着津味文化，狗不理包子、煎饼果子令人回味。', title:'The Maritime Gateway', sub:'European villas line leafy streets where east meets west on the Bohai shores.', tags:'Colonial · Port · Charming' },
+  'hebei':          { name:'河北', fullName:'河北省', capital:'石家庄', pop:7420, area:18.88, region:'华北', pinyin:'Hebei', desc:'河北环绕京津，是中国唯一兼有高原、山地、丘陵、平原、湖泊和海滨的省份。承德避暑山庄是清代皇家园林的杰作，山海关巍然矗立长城之首。白洋淀荷花飘香，北戴河滨海度假胜地，燕赵大地自古多慷慨悲歌之士。', title:'The Imperial Enclosure', sub:'Royal summer retreats and ancient Great Wall passes guard the heart of northern China.', tags:'Imperial · Diverse · Historic' },
+  'shanxi':         { name:'山西', fullName:'山西省', capital:'太原', pop:3481, area:15.67, region:'华北', pinyin:'Shanxi', desc:'山西是华夏文明的重要发源地之一，素有"地上文物看山西"的美誉。平遥古城完整保存了明清县城风貌，云冈石窟是世界石刻艺术的瑰宝。五台山为佛教四大名山之首，应县木塔千年不倒，老陈醋和刀削面是山西的美食名片。', title:'The Ancient Treasury', sub:'A thousand temples carved into cliffs where China\'s oldest wooden pagoda still stands.', tags:'Ancient · Sacred · Preserved' },
+  'neimenggu':      { name:'内蒙古', fullName:'内蒙古自治区', capital:'呼和浩特', pop:2401, area:118.3, region:'华北', pinyin:'Nei Menggu', desc:'内蒙古横跨中国北部，是中国跨经度最大的省份。呼伦贝尔大草原一望无际，额济纳胡杨林秋色如金。蒙古包点缀在蓝天绿草之间，那达慕大会上赛马摔跤精彩纷呈。这里既有草原的辽阔壮美，也有沙漠的神秘浩瀚。', title:'The Endless Grassland', sub:'Nomadic winds sweep across the steppe where horses run free under boundless skies.', tags:'Vast · Nomadic · Wild' },
+  'liaoning':       { name:'辽宁', fullName:'辽宁省', capital:'沈阳', pop:4259, area:14.8, region:'东北', pinyin:'Liaoning', desc:'辽宁是东北地区的门户，沈阳故宫是仅次于北京故宫的完整皇家建筑群。大连依山傍海，有"浪漫之都"的美称。丹东与朝鲜隔鸭绿江相望，断桥见证着历史的沧桑。本溪水洞和千山风景区是辽东半岛上璀璨的自然明珠。', title:'Dragon of the Northeast', sub:'Imperial palaces and coastal cities guard the gateway to Manchuria.', tags:'Industrial · Coastal · Robust' },
+  'jilin':          { name:'吉林', fullName:'吉林省', capital:'长春', pop:2407, area:18.74, region:'东北', pinyin:'Jilin', desc:'吉林位于东北腹地，长白山天池如一颗蓝宝石镶嵌在群山之巅。冬季的雾凇奇观如诗如画，被誉为中国四大自然奇观之一。长春是中国汽车工业的摇篮，也是电影之城。查干湖冬捕传承千年渔猎文化，松花江蜿蜒流过肥沃的黑土地。', title:'The Crystal Wonderland', sub:'Rime ice transforms riverside trees into frozen sculptures under volcanic peaks.', tags:'Frozen · Picturesque · Resilient' },
+  'anhui':          { name:'安徽', fullName:'安徽省', capital:'合肥', pop:6127, area:14.01, region:'华东', pinyin:'Anhui', desc:'安徽地跨长江淮河，黄山以奇松、怪石、云海、温泉四绝闻名天下。徽派建筑白墙黛瓦马头墙，宏村西递如画中村落。这里是文房四宝的故乡，宣纸、徽墨、歙砚名扬四海，桐城派文学和徽商文化影响深远。', title:'Land of Misty Peaks', sub:'White-walled villages nestle beneath granite spires immortalized in ink wash paintings.', tags:'Picturesque · Scholarly · Poetic' },
+  'jiangxi':        { name:'江西', fullName:'江西省', capital:'南昌', pop:4528, area:16.69, region:'华东', pinyin:'Jiangxi', desc:'江西是红色革命的摇篮，井冈山是中国革命的圣地。庐山"匡庐奇秀甲天下"，云雾茶香飘千里。景德镇千年瓷都，青花瓷享誉世界。婺源被誉为"中国最美的乡村"，油菜花开时节金黄遍野，徽派民居掩映其中。', title:'The Porcelain Kingdom', sub:'Kiln fires have burned for a millennium in misty valleys where revolution once stirred.', tags:'Revolutionary · Artistic · Rustic' },
+  'guangxi':        { name:'广西', fullName:'广西壮族自治区', capital:'南宁', pop:5047, area:23.67, region:'华南', pinyin:'Guangxi', desc:'广西以桂林山水甲天下闻名于世，漓江两岸喀斯特峰林如诗如画。阳朔西街中外游客流连，龙脊梯田层层叠叠直入云霄。北海银滩沙白浪柔，德天跨国瀑布气势磅礴。壮族歌圩欢歌笑语，螺蛳粉的独特风味风靡全国。', title:'The Karst Dreamscape', sub:'Jagged limestone towers rise from emerald rivers in a landscape painted by ancient seas.', tags:'Karst · Exotic · Warm' },
+  'hainan':         { name:'海南', fullName:'海南省', capital:'海口', pop:1027, area:3.54, region:'华南', pinyin:'Hainan', desc:'海南是中国最南端的省份，拥有热带海岛风光的独特魅力。三亚天涯海角碧海蓝天，亚龙湾白沙细腻如粉。文昌航天发射场是中国航天事业的重要基地，博鳌亚洲论坛吸引全球目光。椰风海韵中，海南正加快建设自由贸易港。', title:'China\'s Tropical Eden', sub:'Palm-fringed beaches and azure bays make this island the nation\'s eternal summer.', tags:'Tropical · Paradise · Modern' },
+  'chongqing':      { name:'重庆', fullName:'重庆市', capital:'重庆', pop:3213, area:8.24, region:'西南', pinyin:'Chongqing', desc:'重庆是中国最大的直辖市，依山而建被称为"山城"。洪崖洞夜景如梦似幻，吊脚楼层层叠叠悬于崖壁。长江索道凌空飞渡，轻轨穿楼而过是独特的城市风景。火锅是重庆的灵魂，麻辣鲜香沸腾千年码头文化的豪爽与热情。', title:'The Mountain Megacity', sub:'Neon-lit cliffs cascade into rivers where trains pierce buildings and hotpot never sleeps.', tags:'Vertical · Spicy · Neon' },
+  'guizhou':        { name:'贵州', fullName:'贵州省', capital:'贵阳', pop:3856, area:17.62, region:'西南', pinyin:'Guizhou', desc:'贵州是全国唯一没有平原支撑的省份，喀斯特地貌造就了无数奇观。黄果树瀑布气势磅礴，是中国最大的瀑布。西江千户苗寨万家灯火如星辰散落山间，FAST天眼探索宇宙的奥秘。茅台酒香飘世界，酸汤鱼唤醒了味蕾的记忆。', title:'The Hidden Kingdom', sub:'Waterfalls thunder through limestone valleys where ancient villages cling to mountain slopes.', tags:'Mystical · Ethnic · Natural' },
+  'gansu':          { name:'甘肃', fullName:'甘肃省', capital:'兰州', pop:2502, area:45.44, region:'西北', pinyin:'Gansu', desc:'甘肃是丝绸之路的黄金路段，敦煌莫高窟是世界上最伟大的佛教艺术宝库之一。鸣沙山月牙泉沙水共存千年不竭，张掖丹霞地貌色彩斑斓如大地调色盘。嘉峪关巍然屹立，是明长城西端起点，兰州牛肉面香飘万里。', title:'The Silk Road Corridor', sub:'Buddhist cave art survives a millennium in desert cliffs where camel caravans once passed.', tags:'Ancient · Arid · Monumental' },
+  'qinghai':        { name:'青海', fullName:'青海省', capital:'西宁', pop:595, area:72.23, region:'西北', pinyin:'Qinghai', desc:'青海因境内有中国最大的内陆咸水湖青海湖而得名。七月的青海湖畔油菜花金黄如海，茶卡盐湖如天空之镜纯净梦幻。这里是长江、黄河、澜沧江的发源地，被称为"中华水塔"。可可西里是藏羚羊的家园，塔尔寺是藏传佛教圣地。', title:'The Water Tower of Asia', sub:'Turquoise lakes mirror heavens where great rivers begin their journey to the sea.', tags:'Pristine · Sacred · Vast' },
+  'ningxia':        { name:'宁夏', fullName:'宁夏回族自治区', capital:'银川', pop:728, area:6.64, region:'西北', pinyin:'Ningxia', desc:'宁夏是中国面积最小的自治区，却拥有丰富的历史文化和自然景观。沙坡头集大漠、黄河、高山、绿洲于一体，西夏王陵被誉为"东方金字塔"。贺兰山岩画记录了远古先民的生活，这里也是中国著名的枸杞之乡和葡萄酒产区。', title:'The Desert Jewel', sub:'Ancient tombs rise from golden dunes where the Yellow River meets the sands.', tags:'Compact · Rugged · Historic' },
+  'taiwan':         { name:'台湾', fullName:'台湾省', capital:'台北', pop:2341, area:3.62, region:'华东', pinyin:'Taiwan, China', desc:'台湾是中国第一大岛，宝岛风光秀丽令人神往。日月潭碧波荡漾，阿里山云海日出壮美。台北101大楼曾是全球最高建筑，台北故宫博物院珍藏着中华文明的瑰宝。夜市小吃琳琅满目，珍珠奶茶从这里走向世界。', title:'The Treasure Island', sub:'Tea terraces climb misty mountains on an island where night markets never sleep.', tags:'Scenic · Vibrant · Culinary' },
+  'hongkong':       { name:'香港', fullName:'香港特别行政区', capital:'香港', pop:750, area:0.11, region:'华南', pinyin:'Hong Kong, China', desc:'香港是全球最自由的经济体和最具竞争力的城市之一，维多利亚港两岸摩天大楼林立，夜景璀璨动感。这里是国际金融、贸易和航运中心，中西方文化在此交融碰撞。从太平山顶俯瞰维港，到旺角街头感受市井烟火，香港总有无限精彩。', title:'The Fragrant Harbour', sub:'A symphony of neon and steel where east meets west across Victoria Harbour.', tags:'Cosmopolitan · Vertical · Electric' },
+  'macau':          { name:'澳门', fullName:'澳门特别行政区', capital:'澳门', pop:68, area:0.003, region:'华南', pinyin:'Macao, China', desc:'澳门是中国面积最小的省级行政区，却是世界著名的旅游休闲中心和博彩之都。大三巴牌坊是澳门最具代表性的历史遗迹，妈阁庙香火鼎盛。这里融合了葡萄牙风情与岭南文化，葡式蛋挞酥香诱人，每年的大赛车吸引全球目光。', title:'Where Europe Met Asia', sub:'Baroque ruins and pastel lanes tell the story of 400 years of east-west fusion.', tags:'Historic · Glamorous · Fusion' },
+};
+
+// Image URLs
+const imgUrls = {
+  'beijing':        'https://p6.toutiaoimg.com/origin/pgc-image/09bcb8d60cf64fea8eb4ea909355053d?from=pc',
+  'shanghai':       'https://p6.toutiaoimg.com/origin/pgc-image/73865dfa38c34d91bea7d93f3c383ae6?from=pc',
+  'guangdong':      'https://p6.toutiaoimg.com/origin/pgc-image/bbd533ce232d4dd4b90d3fa724a8bdfe?from=pc',
+  'jiangsu':        'https://p6.toutiaoimg.com/origin/pgc-image/bfdb2ddc59214392a51cd089942f546f?from=pc',
+  'zhejiang':       'https://p6.toutiaoimg.com/origin/pgc-image/599372e1533c48fda35908214e6e2ab4?from=pc',
+  'shandong':       'https://p6.toutiaoimg.com/origin/pgc-image/62dab9ba31bf49f982fa3caad5c25862?from=pc',
+  'henan':          'https://p6.toutiaoimg.com/origin/pgc-image/4e0174b81ac343948525e4bf84e3fecf?from=pc',
+  'sichuan':        'https://p6.toutiaoimg.com/origin/pgc-image/33b0dc49ed0545a999b906860b083a5a?from=pc',
+  'yunnan':         'https://p6.toutiaoimg.com/origin/pgc-image/89a161658dc14bc18823db08f5ef16d7?from=pc',
+  'xizang':         'https://p6.toutiaoimg.com/origin/pgc-image/52021db5ed6e4230833a2abd2cdb6552?from=pc',
+  'xinjiang':       'https://p6.toutiaoimg.com/origin/pgc-image/eacf9cf39d5e48a3b9d6e098c781dcd3?from=pc',
+  'heilongjiang':   'https://p6.toutiaoimg.com/origin/pgc-image/0614e0eaa36043d3a3d0f43991609ea1?from=pc',
+  'hubei':          'https://p6.toutiaoimg.com/origin/pgc-image/ef5bf96cb5b64537a9139bba2411de36?from=pc',
+  'hunan':          'https://p6.toutiaoimg.com/origin/pgc-image/317e1bd4875b457f9996e17cbcba3621?from=pc',
+  'shaanxi':        'https://p6.toutiaoimg.com/origin/pgc-image/0fadb905759c4ee7ae8868bc58da3b07?from=pc',
+  'fujian':         'https://p6.toutiaoimg.com/origin/pgc-image/b472f623ecd44ca0b16f4758298783c5?from=pc',
+  'tianjin':        'https://p6.toutiaoimg.com/origin/pgc-image/7f1c991db6e14684bf0b374740342f0a?from=pc',
+  'hebei':          'https://p6.toutiaoimg.com/origin/pgc-image/a0a94196e7e74bcfae3662f85f46c3a4?from=pc',
+  'shanxi':         'https://p6.toutiaoimg.com/origin/pgc-image/6695643392684b549e302d6038fb788e?from=pc',
+  'neimenggu':      'https://p6.toutiaoimg.com/origin/pgc-image/b3a1f46d99174a6798766545e500b9dd?from=pc',
+  'liaoning':       'https://p6.toutiaoimg.com/origin/pgc-image/086f9e556e9942ee933a3cc9d62c4a19?from=pc',
+  'jilin':          'https://p6.toutiaoimg.com/origin/pgc-image/1616d4db8e67477297235f3b3dd2e9b9?from=pc',
+  'anhui':          'https://p6.toutiaoimg.com/origin/pgc-image/08be8ebb9f3a489887bc2f67719f53f2?from=pc',
+  'jiangxi':        'https://p6.toutiaoimg.com/origin/pgc-image/f989529c629643bbab76e64417c3f1a2?from=pc',
+  'guangxi':        'https://p6.toutiaoimg.com/origin/pgc-image/6bd18848decf4702900db89cc1235376?from=pc',
+  'hainan':         'https://p6.toutiaoimg.com/origin/pgc-image/23d910ed918448c6913b8e5f44eba97d?from=pc',
+  'chongqing':      'https://p6.toutiaoimg.com/origin/pgc-image/82b4484bf1d842e4813fdcaf04d8506d?from=pc',
+  'guizhou':        'https://p6.toutiaoimg.com/origin/pgc-image/d8dab55babfc42ca9833bd02e699b1c7?from=pc',
+  'gansu':          'https://p6.toutiaoimg.com/origin/pgc-image/3aa6225fa82d4d969fba273d748f6b57?from=pc',
+  'qinghai':        'https://p6.toutiaoimg.com/origin/pgc-image/c1a973bf089d4715a967c736aaa61983?from=pc',
+  'ningxia':        'https://p6.toutiaoimg.com/origin/pgc-image/d518f86f8aa24d239becb097c9db747d?from=pc',
+  'taiwan':         'https://p6.toutiaoimg.com/origin/pgc-image/b0e3173d328143f7925954668558ebbe?from=pc',
+  'hongkong':       'https://p6.toutiaoimg.com/origin/pgc-image/b23290370b35484aa771edee5534ba40?from=pc',
+  'macau':          'https://p6.toutiaoimg.com/origin/pgc-image/f309d4504e9f42f597a9aa5fa3c842b9?from=pc',
+};
+
+const data = provinceData[provinceId];
+const imgUrl = imgUrls[provinceId] || '';
+
+if (data) {
+  document.title = data.fullName + ' — Super Travel';
+
+  // Hero
+  document.getElementById('heroProvince').textContent = data.fullName;
+  document.getElementById('heroTitle').innerHTML = data.title.split(' ').map((w, i, arr) => {
+    if (i === arr.length - 1) return `<em>${w}</em>`;
+    return w + ' ';
+  }).join('');
+  document.getElementById('heroSub').textContent = data.sub;
+  document.getElementById('heroImg').src = imgUrl;
+
+  // Random badge number
+  document.getElementById('heroBadge').querySelector('span').textContent = String(Math.floor(Math.random() * 34) + 1).padStart(2, '0');
+
+  // Info cards
+  document.getElementById('dCapital').textContent = data.capital;
+  document.getElementById('dPop').textContent = data.pop;
+  document.getElementById('dArea').textContent = data.area;
+  document.getElementById('dRegion').textContent = data.region;
+
+  // Gallery accordion
+  const foodImages = {
+    'beijing': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/5011a554j00rmwxe200z4d000v900ktp.jpg',
+    'shanghai': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/6b20beb4j00rmwxfl018kd000v900kup.jpg',
+    'guangdong': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/15ace0dcj00rmwxcu01mcd000v900ktp.jpg',
+    'sichuan': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/d29566d0j00rmwxg900wnd000v900khp.jpg',
+    'chongqing': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/4578e139j00rmwxh000xpd000v900ktp.jpg',
+    'hebei': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/315e4166j00rmwxhz01i0d000v900ktp.jpg',
+    'shanxi': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/d6f9b974j00rmwxnk01amd000v900r0p.jpg',
+    'liaoning': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/525a4bdej00rmwxo801iqd000v900kup.jpg',
+    'jilin': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/92e6cbf6j00rmwxor0134d000v900hkp.jpg',
+    'zhejiang': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/7bcdd1c9j00rmwxp8012nd000v900kup.jpg',
+    'shaanxi': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/a216f93cj00rmwxpp01hld000v900kup.jpg',
+    'henan': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/d5fff034j00rmwxqg01amd000v900nfp.jpg',
+    'hubei': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/c91cfac2j00rmwxqy010zd000v900jlp.jpg',
+    'hunan': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/4cfa1877j00rmwxrp00tnd000v900ifp.jpg',
+    'gansu': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/7e568772j00rmwxs8017wd000v900ktp.jpg',
+    'guizhou': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/c2789a86j00rmwxsq01ejd000v900ktp.jpg',
+    'yunnan': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/3af05b4cj00rmwxtu01fad000v900kup.jpg',
+    'qinghai': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/a67b9573j00rmwxv900o0d000m800etp.jpg',
+    'tianjin': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/9ec87f35j00rmwxvr013kd000v900kup.jpg',
+    'xinjiang': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/3acd763aj00rmwxw90130d000v900kup.jpg',
+    'neimenggu': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/dbbfd383j00rmwxwv019md000v900kup.jpg',
+    'xizang': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/6ab0caecj00rmwxxe01tld000v900ktp.jpg',
+    'ningxia': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/7f4efe1ej00rmwxxo00ysd000v900kup.jpg',
+    'heilongjiang': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/ff58f723j00rmwxy901ekd000v900ktp.jpg',
+    'jiangsu': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/097754ffj00rmwxyt0135d000v900ktp.jpg',
+    'anhui': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/fe731820j00rmwxza01a8d000v900ksp.jpg',
+    'fujian': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/ea4b85d9j00rmwxzy012md000v900ksp.jpg',
+    'jiangxi': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/7b20b3f2j00rmwy0m00w1d000v900kup.jpg',
+    'shandong': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/aaaea744j00rmwy5l00z0d000v900kup.jpg',
+    'hainan': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/a4c479b1j00rmwy6c01rnd000v900kup.jpg',
+    'taiwan': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/3d74eb6aj00rmwy7e012vd000v900ktp.jpg',
+    'hongkong': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/3d74eb6aj00rmwy7x012vd000v900ktp.jpg',
+    'macau': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/e12f1186j00rmwy8s00wwd000v900kup.jpg',
+    'guangxi': 'https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2022/1215/96621880j00rmwxbx02ivd000v900rrp.jpg',
+  };
+  const foodUrl = foodImages[provinceId] || '';
+
+  const galleryImages = [
+    { src: imgUrl, label: data.fullName + ' · 主图' },
+    { src: `https://picsum.photos/seed/${provinceId}-scene/800/600`, label: data.fullName + ' · 风光' },
+    { src: `https://picsum.photos/seed/${provinceId}-culture/800/600`, label: data.fullName + ' · 文化' },
+    { src: foodUrl || `https://picsum.photos/seed/${provinceId}-food/800/600`, label: data.fullName + ' · 美食' },
+    { src: `https://picsum.photos/seed/${provinceId}-night/800/600`, label: data.fullName + ' · 夜景' },
+  ];
+
+  const accordion = document.getElementById('galleryAccordion');
+  let currentOffset = 0;
+  const visibleCount = 4;
+
+  function renderGalleryPanels() {
+    // Clear existing panels (keep nav buttons)
+    accordion.querySelectorAll('.gallery-panel').forEach(el => el.remove());
+
+    const visible = galleryImages.slice(currentOffset, currentOffset + visibleCount);
+    visible.forEach(img => {
+      const panel = document.createElement('div');
+      panel.className = 'gallery-panel';
+      panel.innerHTML = `
+        <img src="${img.src}" alt="${img.label}" loading="lazy" />
+        <div class="gallery-panel-label">${img.label}</div>
+      `;
+      accordion.appendChild(panel);
+    });
+
+    // Update arrow state
+    document.getElementById('galleryPrev').style.opacity = currentOffset > 0 ? '1' : '0.3';
+    document.getElementById('galleryNext').style.opacity = currentOffset + visibleCount < galleryImages.length ? '1' : '0.3';
+  }
+
+  document.getElementById('galleryPrev').addEventListener('click', () => {
+    if (currentOffset > 0) { currentOffset--; renderGalleryPanels(); }
+  });
+  document.getElementById('galleryNext').addEventListener('click', () => {
+    if (currentOffset + visibleCount < galleryImages.length) { currentOffset++; renderGalleryPanels(); }
+  });
+
+  renderGalleryPanels();
+
+  document.getElementById('galleryCat').textContent = data.fullName + ' · Landmark';
+  document.getElementById('galleryTitle').textContent = data.title;
+
+  // Description
+  document.getElementById('dDesc').textContent = data.desc;
+}
+
+// Scroll reveal
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.15 });
+
+document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+</script>
+</body>
+</html>
